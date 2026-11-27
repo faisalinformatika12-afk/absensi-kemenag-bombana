@@ -582,6 +582,16 @@
               </thead>
               <tbody id="admRekapBody" class="divide-y divide-slate-100"></tbody>
             </table>
+			<!-- Blok Tanda Tangan Khusus Mode Cetak (Print) -->
+            <div class="hidden print:flex justify-end mt-10 pr-6 text-xs text-slate-900">
+              <div class="w-64 text-left">
+                <p id="printTanggalTTD">Bombana, ........................................</p>
+                <p class="font-bold mt-0.5">Penanggung Jawab Kegiatan,</p>
+                <div class="h-20"></div>
+                <p class="font-bold underline">................................................................</p>
+                <p>NIP. .......................................................</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -673,6 +683,7 @@
     let currentUser = null;
     let adminCacheData = { rekapAbsensi: [], listPegawai: [], listKegiatan: [] };
     let kegiatanCache = [];
+    let riwayatPegawaiCache = [];
     let adminMap = null;
     let adminMarker = null;
     let adminCircle = null;
@@ -989,11 +1000,17 @@
       }
       closeAllMobileSidebars();
     }
+	
+	let riwayatPegawaiCache = [];
 
     async function loadKegiatanPegawai() {
       try {
-        const res = await callApi({ action: 'getDaftarKegiatan' });
-        kegiatanCache = res.data || [];
+        const [resKeg, resRiw] = await Promise.all([
+          callApi({ action: 'getDaftarKegiatan' }),
+          callApi({ action: 'getRiwayatAbsensi', nip: currentUser.nip })
+        ]);
+        kegiatanCache = resKeg.data || [];
+        riwayatPegawaiCache = resRiw.data || [];
         renderKartuKegiatan(kegiatanCache, 'pegawaiKegiatanGrid');
         renderKartuKegiatan(kegiatanCache, 'allKegiatanList');
       } catch (err) {
@@ -1009,12 +1026,26 @@
       }
       container.innerHTML = list.map(k => {
         const isSelesai = String(k.status).toLowerCase() === 'selesai';
+        const sudahAbsen = riwayatPegawaiCache.some(r =>
+          (r.idKegiatan && String(r.idKegiatan) === String(k.id)) ||
+          String(r.kegiatan).trim().toLowerCase() === String(k.nama).trim().toLowerCase()
+        );
+
+        let tombolAksi = '';
+        if (sudahAbsen) {
+          tombolAksi = `<button disabled class="w-full py-2.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs cursor-default">✅ Anda Sudah Absen</button>`;
+        } else if (isSelesai) {
+          tombolAksi = `<button disabled class="w-full py-2.5 px-4 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs cursor-not-allowed">🕒 Kegiatan selesai</button>`;
+        } else {
+          tombolAksi = `<button onclick="pilihKegiatanUntukAbsen('${k.id}')" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition cursor-pointer">Isi Absensi Kegiatan</button>`;
+        }
+
         return `
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col justify-between">
-            <div class="h-1.5 w-full bg-blue-600"></div>
+            <div class="h-1.5 w-full ${sudahAbsen ? 'bg-emerald-500' : 'bg-blue-600'}"></div>
             <div class="p-5">
               <div class="flex items-start gap-3.5 mb-4">
-                <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <div class="w-11 h-11 rounded-xl ${sudahAbsen ? 'bg-emerald-50 text-emerald-600' : 'bg-blue-50 text-blue-600'} flex items-center justify-center shrink-0">
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 </div>
                 <div>
@@ -1030,10 +1061,7 @@
                 <p>⏰ ${k.mulai} – ${k.selesai} WITA</p>
                 <p>📍 ${k.lokasi}</p>
               </div>
-              ${isSelesai 
-                ? `<button disabled class="w-full py-2.5 px-4 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs cursor-not-allowed">🕒 Kegiatan selesai</button>`
-                : `<button onclick="pilihKegiatanUntukAbsen('${k.id}')" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition cursor-pointer">Isi Absensi Kegiatan</button>`
-              }
+              ${tombolAksi}
             </div>
           </div>
         `;
@@ -1186,6 +1214,7 @@
           if (res.status) {
             tutupModalAbsensi();
             loadRiwayatPegawai();
+			loadKegiatanPegawai();
             switchPegawaiTab('tabRiwayat', document.querySelectorAll('.peg-nav-btn')[2]);
           }
         } catch (err) {
@@ -1511,6 +1540,10 @@
         judulEl.innerText = 'DAFTAR HADIR KEGIATAN PEGAWAI';
         subEl.innerText = infoPeriode || 'Semua Kegiatan';
       }
+	  
+	  const tglCetak = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+	  const ttdEl = document.getElementById('printTanggalTTD');
+	  if (ttdEl) ttdEl.innerText = 'Bombana, ' + tglCetak;
 
       const tbody = document.getElementById('admRekapBody');
       if (!filtered || filtered.length === 0) {
