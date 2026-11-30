@@ -4,6 +4,41 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Absensi Kegiatan Pegawai - Kemenag Bombana</title>
+
+  <!-- Ikon Aplikasi untuk Android, iOS & Browser -->
+  <link rel="icon" type="image/png" sizes="192x192" href="logo-kemenag.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="logo-kemenag.png">
+  <meta name="theme-color" content="#059669">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Absensi Kemenag">
+
+  <!-- Manifest PWA Otomatis agar Muncul Logo Kemenag & Mode Layar Penuh -->
+  <script>
+    (function() {
+      const iconUrl = new URL('logo-kemenag.png', window.location.href).href;
+      const startUrl = window.location.origin + window.location.pathname;
+      const manifest = {
+        name: "Absensi Kegiatan Kemenag Bombana",
+        short_name: "Absensi Kemenag",
+        start_url: startUrl,
+        display: "standalone",
+        background_color: "#f8fafc",
+        theme_color: "#059669",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+          { src: iconUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
