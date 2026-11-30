@@ -1024,10 +1024,16 @@
       }
       container.innerHTML = list.map(k => {
         const isSelesai = String(k.status).toLowerCase() === 'selesai';
-        const sudahAbsen = riwayatPegawaiCache.some(r =>
-          (r.idKegiatan && String(r.idKegiatan) === String(k.id)) ||
-          String(r.kegiatan).trim().toLowerCase() === String(k.nama).trim().toLowerCase()
-        );
+        const sudahAbsen = riwayatPegawaiCache.some(r => {
+          if (r.idKegiatan) {
+            return String(r.idKegiatan).trim() === String(k.id).trim();
+          }
+          const namaSama = String(r.kegiatan).trim().toLowerCase() === String(k.nama).trim().toLowerCase();
+          const tglAbsen = String(r.waktu || '').split(' ')[0];
+          const parts = String(k.tanggal || '').split('-');
+          const tglKegFormatted = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : k.tanggal;
+          return namaSama && (tglAbsen === tglKegFormatted || tglAbsen === k.tanggal);
+        });
 
         let tombolAksi = '';
         if (sudahAbsen) {
